@@ -145,13 +145,13 @@ function GuestUsername()
 
                 {/* Title */}
                 <TextBlocks 
-                    prText = "GUEST USERNAME" prSizeText = { 40 } 
+                    prText = "USERNAME" prSizeText = { 40 } 
                     prColourBackground = { theme.cst.gridCell.empty } 
                     prStyle = { lStyleTitle } 
                 />
 
                 <TextStd 
-                    prText = "You aren't signed-in, meaning you'll have to play with a guest username." 
+                    prText = "Enter a username. Your username will be used to record your high scores." 
                     prStyle = { styles.lblGeneralText } prIsItalic
                 />
 

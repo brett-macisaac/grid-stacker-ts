@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useRef } from 'react';
 import utils from '@/standard_ui/utils';
 import { User, isUser } from "@/types";
-import ApiRequestor from '@/ApiRequestor';
 
 interface ValueUserContext
 { 
@@ -28,7 +27,6 @@ interface PropsUserProvider
 
 function UserProvider({ children } : PropsUserProvider) 
 {
-    /* The name of the current theme. */
     const [ stUser, setUser ] = useState<User | undefined>(
         utils.getFromLocalStorageTyped<User>(gLclStrgKeyUser, isUser) ?? undefined
     );
@@ -56,9 +54,6 @@ function UserProvider({ children } : PropsUserProvider)
     const lValue = useMemo<ValueUserContext>(
         () =>
         {
-            // Update the token.
-            ApiRequestor.setAuthToken(stUser ? stUser.token : "");
-
             return { 
                 user: stUser, update: update
             }

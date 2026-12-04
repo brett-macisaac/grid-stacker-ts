@@ -7,9 +7,6 @@ import UserProvider from "@/contexts/UserContext";
 import PrefProvider from "@/contexts/PreferenceContext";
 
 import Menu from '@/pages/menu/Menu';
-import Account from '@/pages/account/Account';
-import SignIn from '@/pages/SignIn/SignIn';
-import SignUp from '@/pages/SignUp/SignUp';
 import Settings from '@/pages/settings/Settings';
 import About from '@/pages/about/About';
 import Controls from '@/pages/controls/Controls';
@@ -37,21 +34,6 @@ function App()
                     <Route
                         path = { "/" }
                         element = { <Menu /> }
-                    />
-
-                    <Route
-                        path = { "/account" }
-                        element = { <Account /> }
-                    />
-
-                    <Route
-                        path = { "/signIn" }
-                        element = { <SignIn /> }
-                    />
-
-                    <Route
-                        path = { "/signUp" }
-                        element = { <SignUp /> }
                     />
 
                     <Route

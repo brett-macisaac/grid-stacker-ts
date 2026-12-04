@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 
 import { ContainerStd, CountLabelStd, spacingN, StylesButtonStd, PageContainerStd, StylesPageContainerStd, utils, PopUpProps, NavButtonProps, useTheme, useWindowSize } from "@/standard_ui/standard_ui";
 import { useUser } from '@/contexts/UserContext';
-import { Account, HeaderLogo, SettingsIcon } from "@/pages/nav_buttons";
+import { HeaderLogo, SettingsIcon } from "@/pages/nav_buttons";
 import { MetaStats } from "@/types";
 import { stylePageConMenuWithNavButton, styleBtnNextPageBottom, styleConBtnNextPage, stylePageTitle, styleConInner, styleContainer, styleCountLabel } from "@/utils/styles"
-const gHeaderButtonsLeft : NavButtonProps[] = [ Account ];
+const gHeaderButtonsLeft : NavButtonProps[] = [ ];
 const gHeaderButtonsRight : NavButtonProps[] = [ SettingsIcon ];
 
 import Block from '@/classes/Block';
@@ -33,8 +33,6 @@ function Menu()
 
     const [ stGridTextColour, setGridTextColour ] = useState<string>(Block.getRandomColour());
 
-    const [ stMetaStatsGlobal, setMetaStatsGlobal ] = useState<MetaStats | undefined>(undefined);
-
     const [ stOptionsPopUpMsg, setOptionsPopUpMsg] = useState<PopUpProps | undefined>(undefined);
 
     const [ stIsLoadingGlobalStats, setIsLoadingGlobalStats ] = useState<boolean>(false);
@@ -50,53 +48,7 @@ function Menu()
     const lOnPressBtnPlay = useCallback(
         () =>
         {
-            // The list of pop-ups that are set to never show again.
-            const lPopUpBlacklist : string[] = utils.getFromLocalStorageTyped<string[]>(
-                lclStrgKeyPopUpBlackList, (pValue : unknown) => Array.isArray(pValue)
-            ) || [];
-
-            // Show the pop-up if the user isn't signed-in or the pop-up is set to never show again.
-            if (!user && !lPopUpBlacklist.includes(gPopUpIdNotSignedIn))
-            {
-                setOptionsPopUpMsg(
-                    {
-                        title: "Not Signed In",
-                        message: "You aren't signed in, meaning that your high-scores won't be recorded globally. Do you wish to continue?",
-                        buttons: [
-                            { text: "Continue as Guest", onPress: () => { navigate("/gameSettings") } },
-                            { text: "Sign In", onPress: () => { navigate("/signIn") } },
-                            { text: "Create Account", onPress: () => { navigate("/signUp") } },
-                        ],
-                        id: gPopUpIdNotSignedIn,
-                        showNeverShowAgainCheckbox: true
-                    }
-                );
-                return;
-            }
-
             navigate("/gameSettings");
-        },
-        []
-    );
-
-    useEffect(
-        () =>
-        {
-            console.log("Menu -> useEffect");
-
-            const setMetaStats = async () =>
-            {
-                setIsLoadingGlobalStats(true);
-
-                const lMetaStats = await MetaStatsManager.getMetaStatsGlobal(true);
-
-                setIsLoadingGlobalStats(false);
-
-                if (lMetaStats)
-                    setMetaStatsGlobal(lMetaStats);
-            }
-
-            setMetaStats();
         },
         []
     );
@@ -162,21 +114,13 @@ function Menu()
                 />
 
                 {/* Stats */}
-                <div style = { styles.content }>
-                    <ContainerStd prStyles = { styleContainer } prTitle = "Local Stats" >
+                {/* <div style = { styles.content }> */}
+                    <ContainerStd prStyles = { styleContainer } prTitle = "Stats" >
                         <CountLabelStd prText = "Games Played" prCount = { formatNumber(stMetaStatsLocal.totalGames) } prStyles = { styleCountLabel } />
 
                         <CountLabelStd prText = "Points Scored" prCount = { formatNumber(stMetaStatsLocal.totalScore) } prStyles = { styleCountLabel } />
 
                         <CountLabelStd prText = "Lines Cleared" prCount = { formatNumber(stMetaStatsLocal.totalLines) } prStyles = { styleCountLabel } />
-                    </ContainerStd>
-
-                    <ContainerStd prStyles = { styleContainer } prTitle = { "Global Stats" } prIsLoading = { stIsLoadingGlobalStats }>
-                        <CountLabelStd prText = "Games Played" prCount = { stMetaStatsGlobal ? formatNumber(stMetaStatsGlobal.totalGames) : "-" } prStyles = { styleCountLabel } />
-        
-                        <CountLabelStd prText = "Points Scored" prCount = { stMetaStatsGlobal ? formatNumber(stMetaStatsGlobal.totalScore) : "-" } prStyles = { styleCountLabel } />
-        
-                        <CountLabelStd prText = "Lines Cleared" prCount = { stMetaStatsGlobal ? formatNumber(stMetaStatsGlobal.totalLines) : "-"} prStyles = { styleCountLabel } />
                     </ContainerStd>
 
                     {/* <TextBlocks 
@@ -191,7 +135,7 @@ function Menu()
                         prColourPattern = { [ utilsAppSpecific.getRandomBlockColour(), utilsAppSpecific.getRandomBlockColour() ] }
                         prStyle = {{ ...styles.title, justifyContent: "center", alignItems: "center", backgroundColor: theme.emptyGridCell, width: 600, height: 600, flexShrink: 0 }} 
                     /> */}
-                </div>
+                {/* </div> */}
 
             </div>
 
@@ -223,6 +167,7 @@ const styles : { [ key: string ] : CSSProperties } =
     // },
     content:
     {
+        width: "100%",
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: spacingN(2),

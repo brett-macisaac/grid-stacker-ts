@@ -1,5 +1,3 @@
-// import { NavigateFunction } from 'react-router-dom';
-
 import { JSX } from "react";
 
 type IconFunc = (pSize: number, pColour: string) => JSX.Element;
@@ -45,5 +43,8 @@ interface Dimensions
     height : number
 }
 
+// Comparison operators.
+type CompOp = "E" | "NE" | "G" | "L" | "GE" | "LE";
+
 export type { IconFunc, IconFuncMultiColour, Direction, Orientation, NavButtonProps, PopUpButtonProps, PopUpProps, 
-              Dimensions }
+              Dimensions, CompOp }

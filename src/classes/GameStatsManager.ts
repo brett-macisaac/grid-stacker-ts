@@ -1,4 +1,3 @@
-import ApiRequestor, { UpdateGameStatsObject } from "@/ApiRequestor";
 import utils from "@/standard_ui/utils";
 import { GameStats, isGameStats, MetaStats } from "@/types";
 import Grid from "@/classes/Grid";
@@ -78,51 +77,6 @@ class GameStatsManager
         const lKey : string = GameStatsManager.getKeyGameStats(pBlockList, pGridSize);
 
         return GameStatsManager.getGameStatsFromKey(lKey);
-    }
-
-    static async getStatsGlobal(pBlockList : string, pGridSize : string, pUseCacheIfAvailable : boolean = true) : Promise<GameStats | undefined>
-    {
-        let lStats : GameStats | undefined = undefined;
-
-        const lKey : string = GameStatsManager.getKeyGameStats(pBlockList, pGridSize);
-
-        if (pUseCacheIfAvailable)
-        {
-            lStats = GameStatsManager.#sDataGlobal.get(lKey);
-
-            if (lStats)
-                return lStats;
-        }
-
-        lStats = await ApiRequestor.getGameStats(pBlockList, pGridSize);
-
-        if (lStats)
-        {
-            GameStatsManager.#sDataGlobal.set(lKey, lStats);
-        }
-
-        return lStats;
-    }
-
-    static async updateStatsGlobal(pBlockList : string, pGridSize : string, pScore : number, pLines : number, pUser : string) : Promise<GameStats | undefined>
-    {
-        // Update global stats.
-        const lUpdateResponse : GameStats | undefined = await ApiRequestor.updateStats(
-            {
-                "blocks": pBlockList,
-                "grid": pGridSize,
-                "score": pScore,
-                "lines": pLines,
-                "user": pUser
-            }
-        );
-
-        if (lUpdateResponse)
-        {
-            GameStatsManager.#sDataGlobal.set(GameStatsManager.getKeyGameStats(pBlockList, pGridSize), lUpdateResponse);
-        }
-
-        return lUpdateResponse;
     }
 
     static updateStatsLocal(pBlockList : string, pGridSize : string, pScore : number, pLines : number, pUser : string) : GameStats

@@ -10,13 +10,13 @@ import { spacingN, PageContainerStd, NavButtonProps, useTheme, IconFunc } from "
 // import Container, { StylesContainer } from '../../components/container/Container';
 import ButtonNextPage from '@/components/button_next_page/ButtonNextPage';
 import { usePrefs } from '@/contexts/PreferenceContext';
-import { Account, Back, HeaderLogo } from "@/pages/nav_buttons";
+import { Back, HeaderLogo } from "@/pages/nav_buttons";
 
 import TextBlocks from '@/components/text_blocks/TextBlocks';
 import { stylePageTitle, styleBtnNextPage, stylePageConGeneral } from '@/utils/styles';
 
 const gHeaderButtonsLeft : NavButtonProps[] = [ Back ];
-const gHeaderButtonsRight : NavButtonProps[] = [ Account ];
+const gHeaderButtonsRight : NavButtonProps[] = [ ];
 
 function Settings() 
 {

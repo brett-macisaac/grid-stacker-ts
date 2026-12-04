@@ -25,8 +25,6 @@ const gRngRows = { min: 4, max: 22 };
 
 const gGridFullSize = new Grid(gRngCols.max, gRngRows.max);
 
-type TimesPlayed = { local: number, global: number };
-
 // https://dmitripavlutin.com/react-throttle-debounce/
 // https://dmitripavlutin.com/react-cleanup-async-effects/
 
@@ -53,7 +51,7 @@ function GameSettings()
 
     const [ stHighScores, setHighScores ] = useState<TableData>(getTableDataHighScores());
 
-    const [ stTimesPlayed, setTimesPlayed ] = useState<TimesPlayed>({ local: 0, global: 0 });
+    const [ stTimesPlayed, setTimesPlayed ] = useState<number>(0);
 
     const [ stOptionsPopUpMsg, setOptionsPopUpMsg ] = useState<PopUpProps | undefined>(undefined);
 
@@ -113,17 +111,10 @@ function GameSettings()
 
                     const lGameStatsLocal : GameStats = GameStatsManager.getStatsLocal(pBlockList, lKeyGridSize) || GameStatsManager.getDefaultGameStats();
 
-                    setIsLoadingStats(true);
-
-                    // Get global stats (if available).
-                    const lGameStatsGlobal : GameStats = await GameStatsManager.getStatsGlobal(pBlockList, lKeyGridSize, false) || GameStatsManager.getDefaultGameStats();
-
-                    setIsLoadingStats(false);
-
                     // Set state variables.
-                    setHighScores(getTableDataHighScores(lGameStatsGlobal, lGameStatsLocal));
+                    setHighScores(getTableDataHighScores(lGameStatsLocal));
 
-                    setTimesPlayed({ local: lGameStatsLocal.timesPlayed || 0, global: lGameStatsGlobal.timesPlayed || 0 });
+                    setTimesPlayed(lGameStatsLocal.timesPlayed || 0);
                 },
                 750
             )
@@ -417,7 +408,10 @@ function GameSettings()
                     </div>
                 </ContainerStd>
 
-                <ContainerStd prTitle = "STATS" prStyles = { styleContainer } prIsLoading = { stIsLoadingStats }>
+                <ContainerStd prTitle = "STATS" prStyles = { styleContainer }>
+
+                    <CountLabelStd prText = "Games Played" prCount = { utils.intToCommaSeparatedString(stTimesPlayed) } prStyles = { styleCountLabel } />
+
                     <TextStd prText = "Stats for the selected game." prIsItalic />
 
                     <TableStd 
@@ -429,10 +423,6 @@ function GameSettings()
                         prBorderRadiusOuter = { spacingN(-2) }
                         //prStyleColumn = {{ backgroundColor: theme.content }}
                     />
-
-                    <CountLabelStd prText = "Games Played (Global)" prCount = { utils.intToCommaSeparatedString(stTimesPlayed.global) } prStyles = { styleCountLabel } />
-
-                    <CountLabelStd prText = "Games Played (Local)" prCount = { utils.intToCommaSeparatedString(stTimesPlayed.local) } prStyles = { styleCountLabel } />
 
                 </ContainerStd>
 

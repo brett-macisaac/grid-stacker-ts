@@ -3,8 +3,7 @@ import { z } from "zod";
 
 const zodUser = z.object(
     {
-        username: z.string(),
-        token: z.string()
+        username: z.string()
     }
 );
 export type User = z.infer<typeof zodUser>;

@@ -93,10 +93,7 @@ function Game()
 
                 const lGameStatsLocal : GameStats = GameStatsManager.getStatsLocal(cxPrefs.prefs.blocks, lKeyGridSize) || GameStatsManager.getDefaultGameStats();
 
-                // Get global stats (if available).
-                const lGameStatsGlobal : GameStats = await GameStatsManager.getStatsGlobal(cxPrefs.prefs.blocks, lKeyGridSize) || GameStatsManager.getDefaultGameStats();
-
-                rfRecords.current = getTableDataHighScores(lGameStatsGlobal, lGameStatsLocal);
+                rfRecords.current = getTableDataHighScores(lGameStatsLocal);
 
                 reRender();
             };
@@ -204,18 +201,7 @@ function Game()
             // The grid-size key.
             const lGameStatsLocal : GameStats = GameStatsManager.updateStatsLocal(cxPrefs.prefs.blocks, lKeyGridSize, lScoreNow, lLinesNow, lUsername);
 
-            let lGameStatsGlobal : GameStats | undefined = undefined;
-
-            if (cxUser.user)
-            {
-                lGameStatsGlobal = await GameStatsManager.updateStatsGlobal(cxPrefs.prefs.blocks, lKeyGridSize, lScoreNow, lLinesNow, lUsername);
-            }
-            else
-            {
-                lGameStatsGlobal = await GameStatsManager.getStatsGlobal(cxPrefs.prefs.blocks, lKeyGridSize);
-            }
-
-            rfRecords.current = getTableDataHighScores(lGameStatsGlobal, lGameStatsLocal);
+            rfRecords.current = getTableDataHighScores(lGameStatsLocal);
 
             reRender();
 

@@ -17,8 +17,11 @@ type StylesButtonStd = {
     text?: React.CSSProperties;
 };
 
-interface PropsButtonStd
-{
+type PressHandlerArgs<TItem> = [TItem] extends [undefined] ? [] : [ pItem: TItem ];
+
+type PressHandler<TItem> = (...pArgs: PressHandlerArgs<TItem>) => void;
+
+type PropsButtonStdBase = {
     prIcon?: IconFunc;
     prIconSize?: number;
     prIconColour?: string;
@@ -26,11 +29,8 @@ interface PropsButtonStd
     prText?: string | number;
     prIsBold?: boolean;
     prIsTextVertical?: boolean;
-    prOnPress?: (pItem: any | undefined) => void;
-    prOnSinglePress?: (pItem: any | undefined) => void;
     prDoubleClick?: boolean;
     prIsOnDown?: boolean;
-    prItemOnPress?: any;
     prIsActive?: boolean;
     prUseOverlayInactive?: boolean;
     prStyles?: StylesButtonStd;
@@ -38,181 +38,208 @@ interface PropsButtonStd
     prIsBorderDisabled?: boolean;
     prRef?: React.RefObject<HTMLDivElement | null>;
     children?: React.ReactNode; 
-}
+};
+
+type PropsButtonStd<TItem = undefined> = PropsButtonStdBase & (
+    [TItem] extends [undefined]
+        ? {
+            prOnPress?: PressHandler<TItem>;
+            prOnSinglePress?: PressHandler<TItem>;
+            prItemOnPress?: undefined;
+        }
+        : {
+            prOnPress?: PressHandler<TItem>;
+            prOnSinglePress?: PressHandler<TItem>;
+            prItemOnPress: TItem;
+        }
+);
 
 /**
 * A button component.
 
 * @param {React.ReactNode} prIcon The icon.
 */
-const ButtonStd = memo(
+type ButtonStdComponent = <TItem = undefined>(props: PropsButtonStd<TItem>) => React.JSX.Element;
 
-    function ButtonStd({ prIcon, prIconSize = 20, prIconColour = "", prIconLocation = 'U', prText = "", prIsBold = false, 
-                         prIsTextVertical = false, prOnPress, prOnSinglePress, prDoubleClick = false, 
-                         prIsOnDown = false, prItemOnPress, prIsActive = true, prUseOverlayInactive = false, prStyles, 
-                         prBorderWidth = 1, prIsBorderDisabled = true, prRef, children } : PropsButtonStd)
-    {
-        const { theme } = useTheme();
+function getPressArgs<TItem>(pItemOnPress: TItem | undefined) : PressHandlerArgs<TItem>
+{
+    if (pItemOnPress === undefined)
+        return [] as PressHandlerArgs<TItem>;
 
-        const [ stPressTimes, setPressTimes ] = useState<number[]>([ 0, 0, 0 ]);
+    return [ pItemOnPress ] as PressHandlerArgs<TItem>;
+}
 
-        const [ stIndexPressPrevious, setIndexPressPrevious ] = useState<number>(0);
+const ButtonStdInner = <TItem = undefined,>({ prIcon, prIconSize = 20, prIconColour = "", prIconLocation = 'U', prText = "", prIsBold = false, 
+                                             prIsTextVertical = false, prOnPress, prOnSinglePress, prDoubleClick = false, 
+                                             prIsOnDown = false, prItemOnPress, prIsActive = true, prUseOverlayInactive = false, prStyles, 
+                                             prBorderWidth = 1, prIsBorderDisabled = true, prRef, children } : PropsButtonStd<TItem>) =>
+{
+    const { theme } = useTheme();
 
-        /*
-        * The function that handles press events.
-        */
-        const lHandlePress = useCallback(
-            () => 
+    const [ stPressTimes, setPressTimes ] = useState<number[]>([ 0, 0, 0 ]);
+
+    const [ stIndexPressPrevious, setIndexPressPrevious ] = useState<number>(0);
+
+    const lPressArgs = useMemo<PressHandlerArgs<TItem>>(
+        () => getPressArgs(prItemOnPress),
+        [ prItemOnPress ]
+    );
+
+    /*
+    * The function that handles press events.
+    */
+    const lHandlePress = useCallback(
+        () => 
+        {
+            if (!prIsActive)
+                return;
+
+            if (!prDoubleClick)
             {
-                if (!prIsActive)
-                    return;
+                if (prOnPress)
+                    prOnPress(...lPressArgs);
+                return;
+            }
 
-                if (!prDoubleClick)
+            const lTimeCurrent : number = new Date().getTime();
+
+            const lIndexPress : number = stPressTimes.indexOf(0);
+
+            console.log(lIndexPress);
+
+            if (lIndexPress != 0)
+            {
+                const lTimeBetweenPresses : number = lTimeCurrent - stPressTimes[lIndexPress - 1];
+
+                if (lTimeBetweenPresses <= 1500)
                 {
                     if (prOnPress)
-                        prOnPress(prItemOnPress);
-                    return;
-                }
+                        prOnPress(...lPressArgs);
 
-                const lTimeCurrent : number = new Date().getTime();
-
-                const lIndexPress : number = stPressTimes.indexOf(0);
-
-                console.log(lIndexPress);
-
-                if (lIndexPress != 0)
-                {
-                    const lTimeBetweenPresses : number = lTimeCurrent - stPressTimes[lIndexPress - 1];
-
-                    if (lTimeBetweenPresses <= 1500)
-                    {
-                        if (prOnPress)
-                            prOnPress(prItemOnPress);
-
-                        setPressTimes([ 0, 0, 0 ]);
-                    }
-                    else
-                    {
-                        setPressTimes(prev => { return [ prev[0], lTimeCurrent, 0 ] });
-
-                        if (prOnSinglePress && lTimeBetweenPresses <= 6000 && stIndexPressPrevious == 0)
-                        {
-                            prOnSinglePress(prItemOnPress);
-                        }
-                    }
+                    setPressTimes([ 0, 0, 0 ]);
                 }
                 else
                 {
-                    setPressTimes([ lTimeCurrent, 0, 0 ]);
+                    setPressTimes(prev => { return [ prev[0], lTimeCurrent, 0 ] });
+
+                    if (prOnSinglePress && lTimeBetweenPresses <= 6000 && stIndexPressPrevious == 0)
+                    {
+                        prOnSinglePress(...lPressArgs);
+                    }
                 }
-
-                setIndexPressPrevious(lIndexPress);
-            },
-            [ prOnPress, prOnSinglePress, prDoubleClick, prIsActive, prItemOnPress ]
-        );
-
-        // Determine the particular event to listen for.
-        let lPressFunction = useMemo<PressFunctions>(
-            () =>
+            }
+            else
             {
-                let lPressFunctions : PressFunctions = getPressFunction(prIsOnDown, lHandlePress);
+                setPressTimes([ lTimeCurrent, 0, 0 ]);
+            }
 
-                return lPressFunctions;
-            },
-            [ prIsOnDown, lHandlePress ]
-        );
+            setIndexPressPrevious(lIndexPress);
+        },
+        [ prOnPress, prOnSinglePress, prDoubleClick, prIsActive, lPressArgs ]
+    );
 
-        const lStyleCon = useMemo<React.CSSProperties>(
-            () =>
+    // Determine the particular event to listen for.
+    let lPressFunction = useMemo<PressFunctions>(
+        () =>
+        {
+            let lPressFunctions : PressFunctions = getPressFunction(prIsOnDown, lHandlePress);
+
+            return lPressFunctions;
+        },
+        [ prIsOnDown, lHandlePress ]
+    );
+
+    const lStyleCon = useMemo<React.CSSProperties>(
+        () =>
+        {
+            let lColorBorder;
+            if (prIsBorderDisabled)
+                lColorBorder = "transparent";
+            else 
+                lColorBorder = prIsActive ? theme.std.button.border : theme.std.button?.borderInactive;
+
+            return {
+                ...styles.button,
+                backgroundColor: prIsActive || prUseOverlayInactive ? theme.std.button.background : theme.std.button.backgroundInactive,
+                border: `${prBorderWidth}px solid ${lColorBorder}`,
+                ...prStyles?.con,
+                flexDirection: IconDirToFlexDir(prIconLocation),
+                flexShrink: 0
+            };
+        },
+        [ prStyles, theme, prIsActive, prIsBorderDisabled, prBorderWidth, prIconLocation ]
+    );
+
+    const lStyleText = useMemo<React.CSSProperties>(
+        () =>
+        {
+            return {
+                ...styles.textButton, 
+                color: prIsActive || prUseOverlayInactive ? theme.std.button.font : theme.std.button.fontInactive, 
+                ...prStyles?.text
+            };
+        },
+        [ prStyles, theme, prIsActive, prUseOverlayInactive ]
+    );
+
+    const lStyleOverlayInactive = useMemo<React.CSSProperties>(
+        () =>
+        {
+            return {
+                ...styles.overlayInactive, 
+                backgroundColor: theme.std.button?.overlayInactive, 
+                display: !prIsActive && prUseOverlayInactive ? "block" : "none"
+            };
+        },
+        [ theme, prIsActive, prUseOverlayInactive ]
+    );
+
+    const lIcon = useMemo<React.JSX.Element | undefined>(
+        () =>
+        {
+            if (!prIcon || prIconSize <= 0)
+                return undefined;
+
+            const lColour = prIconColour == "" ? theme.std.button.font : prIconColour;
+
+            return prIcon(prIconSize, lColour);
+        },
+        [ theme, prIconColour, prIconSize, prIcon ]
+    );
+
+    return (
+        <div
+            { ...lPressFunction }
+            style = { lStyleCon }
+            ref = { prRef }
+        >
+
+            <div style = { lStyleOverlayInactive }></div>
+
+            {/* The button's icon. If present, the icon is placed above text. */}
+            { lIcon }
+
+            {/* The button's text. */}
             {
-                let lColorBorder;
-                if (prIsBorderDisabled)
-                    lColorBorder = "transparent";
-                else 
-                    lColorBorder = prIsActive ? theme.std.button.border : theme.std.button?.borderInactive;
+                prText && (
+                    <TextStandard 
+                        prText = { prText } 
+                        prIsBold = { prIsBold } 
+                        prIsVertical = { prIsTextVertical }
+                        prUseVerticalWidthBugFix
+                        prStyle = { lStyleText }
+                    />
+                )
+            }
 
-                return {
-                    ...styles.button,
-                    backgroundColor: prIsActive || prUseOverlayInactive ? theme.std.button.background : theme.std.button.backgroundInactive,
-                    border: `${prBorderWidth}px solid ${lColorBorder}`,
-                    ...prStyles?.con,
-                    flexDirection: IconDirToFlexDir(prIconLocation),
-                    flexShrink: 0
-                };
-            },
-            [ prStyles, theme, prIsActive, prIsBorderDisabled, prBorderWidth, prIconLocation ]
-        );
+            {/* Any child elements. */}
+            { children }
 
-        const lStyleText = useMemo<React.CSSProperties>(
-            () =>
-            {
-                return {
-                    ...styles.textButton, 
-                    color: prIsActive || prUseOverlayInactive ? theme.std.button.font : theme.std.button.fontInactive, 
-                    ...prStyles?.text
-                };
-            },
-            [ prStyles, theme, prIsActive, prUseOverlayInactive ]
-        );
+        </div>
+    );
+};
 
-        const lStyleOverlayInactive = useMemo<React.CSSProperties>(
-            () =>
-            {
-                return {
-                    ...styles.overlayInactive, 
-                    backgroundColor: theme.std.button?.overlayInactive, 
-                    display: !prIsActive && prUseOverlayInactive ? "block" : "none"
-                };
-            },
-            [ theme, prIsActive, prUseOverlayInactive ]
-        );
-
-        const lIcon = useMemo<React.JSX.Element | undefined>(
-            () =>
-            {
-                if (!prIcon || prIconSize <= 0)
-                    return undefined;
-
-                const lColour = prIconColour == "" ? theme.std.button.font : prIconColour;
-
-                return prIcon(prIconSize, lColour);
-            },
-            [ theme, prIconColour, prIconSize, prIcon ]
-        );
-
-        return (
-            <div
-                { ...lPressFunction }
-                style = { lStyleCon }
-                ref = { prRef }
-            >
-
-                <div style = { lStyleOverlayInactive }></div>
-
-                {/* The button's icon. If present, the icon is placed above text. */}
-                { lIcon }
-
-                {/* The button's text. */}
-                {
-                    prText && (
-                        <TextStandard 
-                            prText = { prText } 
-                            prIsBold = { prIsBold } 
-                            prIsVertical = { prIsTextVertical }
-                            prUseVerticalWidthBugFix
-                            prStyle = { lStyleText }
-                        />
-                    )
-                }
-
-                {/* Any child elements. */}
-                { children }
-
-            </div>
-        );
-    }
-
-);
+const ButtonStd = memo(ButtonStdInner) as ButtonStdComponent;
 
 const styles : { [key: string]: CSSProperties } =
 {
@@ -220,7 +247,7 @@ const styles : { [key: string]: CSSProperties } =
     {
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: "1em",
+        borderRadius: "0.5em",
         padding: 10,
         position: "relative",
         overflow: "hidden",

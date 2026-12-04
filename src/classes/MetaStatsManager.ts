@@ -1,6 +1,5 @@
 import { isMetaStats, MetaStats } from "@/types";
 import { utils } from "@/standard_ui/standard_ui";
-import ApiRequestor from "@/ApiRequestor";
 
 const gMetaStatsDefault : MetaStats = { totalGames: 0, totalScore: 0, totalLines: 0 };
 
@@ -20,16 +19,6 @@ class MetaStatsManager
         }
 
         return MetaStatsManager.#sMetaStatsLocal;
-    }
-
-    static async getMetaStatsGlobal(pReload: boolean = false) : Promise<MetaStats>
-    {
-        if (!MetaStatsManager.#sMetaStatsGlobal || pReload)
-        {
-            MetaStatsManager.#sMetaStatsGlobal = await ApiRequestor.getMetaStats() || gMetaStatsDefault;
-        }
-
-        return MetaStatsManager.#sMetaStatsGlobal;
     }
 
     static updateMetaStatsLocal(pScore : number, pLines : number) : void

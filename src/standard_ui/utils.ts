@@ -1,4 +1,4 @@
-import { Dimensions } from "./types";
+import { Dimensions, CompOp } from "./types";
 
 /**
 * Waits for the given amount of time (in ms).
@@ -342,10 +342,6 @@ function fitMaxDimensions(pWidth : number, pHeight : number, pMaxWidth : number,
 
     return { width: pWidth, height: pHeight };
 }
-
-// Comparison operators.
-type CompOp = "E" | "NE" | "G" | "L" | "GE" | "LE";
-
 
 /**
 * A function that compares two numbers with the given operator.

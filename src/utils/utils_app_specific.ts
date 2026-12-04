@@ -1,7 +1,7 @@
 import { utils, TableData } from "@/standard_ui/standard_ui";
 import { GameStats } from "@/types";
 
-function getTableDataHighScores(pGameStatsGlobal?: GameStats, pGameStatsLocal?: GameStats) : TableData
+function getTableDataHighScores(pGameStatsLocal?: GameStats) : TableData
 {
     function numToStr(pNum : number) : string
     {
@@ -16,14 +16,6 @@ function getTableDataHighScores(pGameStatsGlobal?: GameStats, pGameStatsLocal?: 
             orderRows: [ "highScoreGlobal", "highScoreLocal" ],
             rows: new Map<string, Map<string, string>>(
                 [
-                    [ 
-                        "highScoreGlobal", 
-                        new Map<string, string>([ 
-                            [ "title", "Global" ], [ "score", numToStr(pGameStatsGlobal?.score || -1) ], 
-                            [ "lines", numToStr(pGameStatsGlobal?.lines || -1) ], 
-                            [ "user", pGameStatsGlobal?.user ? pGameStatsGlobal.user : "-" ] 
-                        ]) 
-                    ],
                     [ 
                         "highScoreLocal", 
                         new Map<string, string>([ 

@@ -21,7 +21,8 @@ interface PropsTextInputStd
     prUseOverlayInactive?: boolean;
     prPlaceholder?: string;
     prMaxLength?: number;
-    prOnChangeText: (pText : string) => void;
+    prOnChangeText: (pText : string, pIndex ?: number) => void;
+    prIndex?: number;
     prSecureTextEntry?: boolean;
     prMultiline?: boolean;
     prMaxHeight?: number;
@@ -56,7 +57,7 @@ interface PropsTextInputStd
 const TextInputStd = memo(
     
     function TextInputStd({ prText, prIsBold = false, prIsActive = true, prUseOverlayInactive = false, 
-                            prPlaceholder = "", prMaxLength, prOnChangeText, prSecureTextEntry, prMultiline, 
+                            prPlaceholder = "", prMaxLength, prOnChangeText, prIndex, prSecureTextEntry, prMultiline, 
                             prMaxHeight = 250, prStyles } : PropsTextInputStd)
     {
         const { theme } = useTheme();
@@ -91,9 +92,9 @@ const TextInputStd = memo(
             (e : React.ChangeEvent<HTMLInputElement> | React.ChangeEvent<HTMLTextAreaElement> | undefined) =>
             {
                 if (e)
-                    prOnChangeText(e.target.value)
+                    prOnChangeText(e.target.value, prIndex)
             },
-            [ prOnChangeText ]
+            [ prOnChangeText, prIndex ]
         );
 
         const lOnPressBtnVisibility = useCallback(

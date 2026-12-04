@@ -78,6 +78,16 @@ const stylePageConGeneral : StylesPageContainerStd =
     header: styleHeader
 };
 
+const stylePageConNoPadding : StylesPageContainerStd = 
+{
+    con: {
+        rowGap: spacingN(),
+        padding: 0,
+        alignItems: "center",
+    },
+    header: styleHeader
+};
+
 const styleConInner : CSSProperties =
 {
     padding: spacingN(),
@@ -87,6 +97,7 @@ const styleConInner : CSSProperties =
     overflowX: "hidden",
     overflowY: "scroll",
     rowGap: spacingN(),
+    // alignSelf: "center"
 };
 
 const styleContainer : StylesContainerStd =
@@ -147,4 +158,5 @@ const styleButtonGeneral : StylesButtonStd = {
 };
 
 export { stylePageConMenuWithNavButton, styleBtnNextPageBottom, styleConBtnNextPage, stylePageTitle,
-         styleConInner, styleContainer, styleCountLabel, styleBtnNextPage, stylePageConGeneral, styleButtonGeneral };
+         styleConInner, styleContainer, styleCountLabel, styleBtnNextPage, stylePageConGeneral, styleButtonGeneral, 
+         stylePageConNoPadding };
