@@ -1,6 +1,7 @@
 name: Azure Static Web Apps CI/CD
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master
@@ -11,7 +12,10 @@ on:
 
 jobs:
   build_and_deploy_job:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed')
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     permissions:
@@ -22,29 +26,50 @@ jobs:
         with:
           submodules: true
           lfs: false
-      - name: Install OIDC Client from Core Package
-        run: npm install @actions/core@1.6.0 @actions/http-client
+      - name: Select app
+        id: app
+        env:
+          GRID_STACKER_VARIANT: ${{ vars.GRID_STACKER_VARIANT }}
+        run: |
+          case "$GRID_STACKER_VARIANT" in
+            ""|prototype)
+              echo "directory=." >> "$GITHUB_OUTPUT"
+              echo "build_script=build" >> "$GITHUB_OUTPUT"
+              ;;
+            3js)
+              echo "directory=grid_stacker_3js" >> "$GITHUB_OUTPUT"
+              echo "build_script=build:web" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::GRID_STACKER_VARIANT must be prototype or 3js."
+              exit 1
+              ;;
+          esac
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build selected app
+        working-directory: ${{ steps.app.outputs.directory }}
+        run: |
+          npm ci
+          npm run ${{ steps.app.outputs.build_script }}
       - name: Get Id Token
         uses: actions/github-script@v6
         id: idtoken
         with:
            script: |
-               const coredemo = require('@actions/core')
-               return await coredemo.getIDToken()
+               return await core.getIDToken()
            result-encoding: string
-      - name: Build And Deploy
+      - name: Deploy selected app
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_COAST_0567FF61E }}
           action: "upload"
-          ###### Repository/Build Configurations - These values can be configured to match your app requirements. ######
-          # For more information regarding Static Web App workflow configurations, please visit: https://aka.ms/swaworkflowconfig
-          app_location: "/" # App source code path
-          api_location: "" # Api source code path - optional
-          output_location: "dist" # Built app content directory - optional
+          app_location: ${{ steps.app.outputs.directory }}/dist
+          output_location: ""
+          skip_app_build: true
           github_id_token: ${{ steps.idtoken.outputs.result }}
-          ###### End of Repository/Build Configurations ######
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
@@ -55,4 +80,5 @@ jobs:
         id: closepullrequest
         uses: Azure/static-web-apps-deploy@v1
         with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_COAST_0567FF61E }}
           action: "close"

@@ -3,8 +3,6 @@ import react from '@vitejs/plugin-react'
 import { ManifestOptions, VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath } from 'node:url'
 
-const gTesting : boolean = false;
-
 // The content of the app's manifest file.
 const manifest : Partial<ManifestOptions> = 
 {
@@ -24,7 +22,7 @@ const manifest : Partial<ManifestOptions> =
             purpose: "any maskable"
         }
     ],
-    start_url: gTesting ? "http://localhost:5173/" : "https://www.grid-stacker.com/",
+    start_url: "/",
     display: "standalone",
     theme_color: "#000000",
     background_color: "#000000"

@@ -16,6 +16,21 @@ This project has been deployed on the [web](https://www.grid-stacker.com/) and c
 
 Installing the app as a PWA will offer a better gaming experience. The game also doesn't require an internet connection to play, assuming it's already installed on your device.
 
+# 3js Port
+
+A three-js port made using gpt-6.3-astra has been included in the 'grid_stacker_3js' directory.
+
+# Azure deployment
+
+In GitHub, open **Settings → Secrets and variables → Actions → Variables** and set the repository variable `GRID_STACKER_VARIANT`.
+
+| Value | App deployed |
+| --- | --- |
+| `prototype` or unset | Prototype from the repository root |
+| `3js` | Three.js PWA from `grid_stacker_3js/` |
+
+After changing the variable, start a new **Azure Static Web Apps CI/CD** run from the **Actions** tab with `master` selected, or push to `master`. Pull request previews use the same variable. Both builds publish to the existing Azure Static Web App.
+
 # Note for iOS/MAC Users
 The game's sound effects seem to result in poor performance on iOS devices, in addition to the volume being excessively high. For now, sound effects have been disabled on both iOS and MAC devices (note: MAC devices haven't been tested yet).
 
