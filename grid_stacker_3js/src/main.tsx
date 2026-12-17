@@ -140,14 +140,24 @@ function Sky({ theme }: { theme: string }) {
   }, [theme])
   return <canvas className={'sky ' + theme} ref={ref} />
 }
+type MultiplierAward = {
+  game: Game
+  lock: number
+  row: number
+  increased: boolean
+  value: number
+}
+const multiplierAwardDuration = 600
 function Board({
   game,
   children,
   act,
+  multiplierAward,
 }: {
   game: Game
   children: ReactNode
   act: (a: Action) => void
+  multiplierAward?: MultiplierAward
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     fx = useRef<HTMLCanvasElement>(null)
@@ -163,6 +173,9 @@ function Board({
   }, [game])
   useLayoutEffect(() => view.current!.draw(game))
   const touch = useRef([0, 0])
+  const multiplierText = multiplierAward
+    ? `${multiplierAward.increased ? '↑' : '↓'} ×${multiplierAward.value}`
+    : ''
   return (
     <div className={game.config.circular ? 'frame circle' : 'frame'}>
       <div
@@ -192,6 +205,28 @@ function Board({
             }}
           >
             +{game.rowAward.points}
+          </span>
+        )}
+        {multiplierAward && (
+          <span
+            key={multiplierAward.lock}
+            className={`multiplier-award ${multiplierAward.increased ? 'increase' : 'decrease'}`}
+            style={
+              {
+                '--award-row':
+                  ((multiplierAward.row + 0.5) / game.config.rows) * 100 + '%',
+                // Fit the monospace text and padding within the playable row.
+                '--award-fit':
+                  game.board[multiplierAward.row].filter(
+                    (cell) => cell !== undefined,
+                  ).length /
+                  (multiplierText.length * 0.6 + 1),
+                animationDuration: multiplierAwardDuration + 'ms',
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          >
+            {multiplierText}
           </span>
         )}
         {children}
@@ -391,6 +426,18 @@ function App() {
     () => new Game(read('config', defaults), true),
   )
   const [status, setStatus] = useState<Status>('ready')
+  const [multiplierAward, setMultiplierAward] = useState<MultiplierAward>()
+  useEffect(() => {
+    if (!multiplierAward) return
+    const timeout = window.setTimeout(
+      () =>
+        setMultiplierAward((award) =>
+          award === multiplierAward ? undefined : award,
+        ),
+      multiplierAwardDuration,
+    )
+    return () => window.clearTimeout(timeout)
+  }, [multiplierAward])
   const [page, setPage] = useState<Page | null>(null)
   const [prefs, setPrefs] = useState(() =>
     read('prefs', {
@@ -462,8 +509,25 @@ function App() {
     if (!running || page) return
     const wasClearing = game.clearing
     const before = game.locks
+    const previousMultiplier = game.multiplier
     if (!game.act(a, target)) return
     const locked = before !== game.locks
+    if (locked && game.clearing) {
+      setMultiplierAward(undefined)
+    } else if (
+      wasClearing &&
+      !game.clearing &&
+      game.lastClearedRow !== undefined &&
+      game.multiplier !== previousMultiplier
+    ) {
+      setMultiplierAward({
+        game,
+        lock: game.locks,
+        row: game.lastClearedRow,
+        increased: game.multiplier > previousMultiplier,
+        value: game.multiplier,
+      })
+    }
     if (locked || a === 'soft' || a === 'hold' || a === 'tick')
       schedule(wasClearing && game.clearing)
     if (game.clearing) sound('clear')
@@ -685,25 +749,34 @@ function App() {
         }
       >
         <aside className="left">
-          <section className="panel stats">
-            <div className="score" aria-live="polite">
-              <h3>
-                {ready ? (
-                  'Score'
-                ) : (
-                  <bdi className="current-player" title={player}>
-                    {player}
-                  </bdi>
-                )}
-              </h3>
-              <strong
-                style={{ fontSize: game.score >= 1e6 ? '1.4em' : undefined }}
-              >
-                {digits(game.score, 6)}
-              </strong>
+          <section className="panel stats" aria-label="Game stats">
+            <div className="score-group">
+              <div className="score" aria-live="polite">
+                <h3>
+                  {ready ? (
+                    'Score'
+                  ) : (
+                    <bdi className="current-player" title={player}>
+                      {player}
+                    </bdi>
+                  )}
+                </h3>
+                <strong className={game.score >= 1e6 ? 'large-score' : undefined}>
+                  {digits(game.score, 6)}
+                </strong>
+              </div>
+              {!ready && (
+                <div className="multiplier">
+                  <div aria-live="polite" aria-atomic="true">
+                    <h3>Multiplier</h3>
+                    <b>×{game.multiplier}</b>
+                  </div>
+                </div>
+              )}
             </div>
             <button
               className="best"
+              aria-label={`Best score for this setup: ${record?.score ?? 0}`}
               title={
                 'Best score · ' +
                 (record?.username ?? (record ? 'Unassigned' : 'No record'))
@@ -716,21 +789,10 @@ function App() {
               </bdi>{' '}
               <b>{digits(record?.score ?? 0, 6)}</b>
             </button>
-            <div className="statsrow">
-              <div>
-                <h3>Level</h3>
-                <b>{digits(game.level)}</b>
-              </div>
-              <div>
-                <h3>Lines</h3>
-                <b>{digits(game.lines)}</b>
-              </div>
+            <div className="lines">
+              <h3>Lines</h3>
+              <b>{digits(game.lines)}</b>
             </div>
-            {!ready && (
-              <div className="bonus">
-                Multiplier <b>×{game.multiplier}</b>
-              </div>
-            )}
           </section>
           <div className="actions">
             {!over && !paused && main}
@@ -743,7 +805,13 @@ function App() {
           </div>
         </aside>
         <div className="stage">
-          <Board game={game} act={action}>
+          <Board
+            game={game}
+            act={action}
+            multiplierAward={
+              multiplierAward?.game === game ? multiplierAward : undefined
+            }
+          >
             {(paused || over) && (
               <div className="overlay">
                 <h2 role="status">{over ? 'Game over' : 'Paused'}</h2>
@@ -859,7 +927,9 @@ function App() {
               </p>
               <p>
                 Fill rows to clear them. Clear multiple rows together to grow
-                your multiplier. Every four lines increases the level.
+                your score multiplier. A single row resets your streaks and
+                usually cuts the multiplier by about a third. Pieces fall
+                faster every four lines.
               </p>
             </>
           )}

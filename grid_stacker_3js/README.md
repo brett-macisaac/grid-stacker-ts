@@ -30,7 +30,7 @@ On a touchscreen the block buttons activate on contact. In portrait, the top row
 
 In landscape, from top to bottom, the left column drops, shifts left, moves left, turns left and holds. The right column swaps, shifts right, moves right, turns right and rotates 180°. Swipe with gravity to drop, against it to rotate, sideways to move, or tap to toggle soft drop. Tap either half of a piece preview to rotate it in that direction.
 
-One to four cleared rows give 50, 200, 500 or 1,500 points times the current multiplier. Multi-line streaks grow the multiplier, perfect multi-line clears double its increase, and single clears reduce it toward the level. Speed increases every four rows.
+One to four cleared rows give 50, 200, 500 or 1,500 points times the current multiplier. Multi-line streaks grow the multiplier, perfect multi-line clears double its increase, and a single clear usually reduces it by about a third. Speed increases every four rows.
 
 ## Build and test
 

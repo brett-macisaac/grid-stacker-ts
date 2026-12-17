@@ -1,4 +1,4 @@
-﻿import { testTouch } from './touch.mjs'
+﻿import { testDropTiming, testTouch } from './touch.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { strict as assert } from 'node:assert'
@@ -11,6 +11,7 @@ const b = await chromium.launch({
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const errors = []
 try {
+  await testDropTiming(b)
   for (const standalone of [true, false]) {
     const context = await b.newContext({
       viewport: { width: 1366, height: 768 },
@@ -55,9 +56,29 @@ try {
     const button = (name) =>
       page.getByRole('button', { name, exact: true }).first()
     const click = (name) => button(name).click()
+    const dropAndSettle = async () => {
+      const locks = await page.evaluate(
+        () => window.beats.filter((beat) => beat.rate < 1).length,
+      )
+      await page.keyboard.press('ArrowUp')
+      await page.waitForFunction(
+        (before) =>
+          window.beats.filter((beat) => beat.rate < 1).length > before ||
+          document.querySelector('.row-award'),
+        locks,
+      )
+    }
     const snap = async (name) => {
       await page.waitForTimeout(250)
-      await page.screenshot({ path: 'checks/' + name + '.png' })
+      const path = 'checks/' + name + '.png'
+      try {
+        await page.screenshot({ path })
+      } catch (error) {
+        // Chrome can briefly reject screenshots while the viewport resizes.
+        if (!error.message.includes('Unable to capture screenshot')) throw error
+        await page.waitForTimeout(250)
+        await page.screenshot({ path })
+      }
     }
     const checkPreviews = async () => {
       assert.equal(await page.locator('.next .preview').count(), 4)
@@ -170,9 +191,40 @@ try {
     await click('Close')
     await click('Start game')
     await page.locator('.current-player').getByText('Sam').waitFor()
+    const multiplier = page.locator('.multiplier b')
+    const multiplierAward = page.locator('.board .multiplier-award')
+    const checkMultiplierPosition = async (row, rows, rowWidth = 1) => {
+      const position = await multiplierAward.evaluate((el, rowWidth) => {
+        const board = el.parentElement.getBoundingClientRect()
+        const popup = el.getBoundingClientRect()
+        const inset = (board.width * (1 - rowWidth)) / 2
+        return {
+          center: (popup.top + popup.height / 2 - board.top) / board.height,
+          anchor: el.style.getPropertyValue('--award-row'),
+          top: getComputedStyle(el).top,
+          boardHeight: board.height,
+          contained:
+            popup.left >= board.left + inset &&
+            popup.right <= board.right - inset &&
+            popup.top >= board.top &&
+            popup.bottom <= board.bottom,
+        }
+      }, rowWidth)
+      assert.ok(
+        Math.abs(position.center - (row + 0.5) / rows) < 0.01,
+        JSON.stringify(position),
+      )
+      assert.ok(position.contained)
+      assert.equal(await page.locator('.stats .multiplier-award').count(), 0)
+    }
+    await multiplier.filter({ hasText: /^×1$/ }).waitFor()
+    assert.ok(await page.locator('.best').isVisible())
+    const stats = page.getByRole('region', { name: 'Game stats' })
+    assert.ok(await stats.getByRole('heading', { name: 'Lines' }).isVisible())
+    assert.equal(await stats.getByRole('heading', { name: 'Level' }).count(), 0)
     await checkPreviews()
     await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowUp')
+    await dropAndSettle()
     await page.keyboard.press('Shift+ArrowRight')
     await page.waitForTimeout(90)
     await page.evaluate(() => {
@@ -188,6 +240,7 @@ try {
     })
     await page.keyboard.press('ArrowUp')
     await page.locator('.row-award').waitFor()
+    assert.equal(await multiplierAward.count(), 0)
     if (standalone) await page.screenshot({ path: 'checks/award.png' })
     await page.getByText('001800', { exact: true }).first().waitFor()
     assert.deepEqual(await page.evaluate(() => window.awards), [
@@ -195,8 +248,14 @@ try {
       ['+900', '62.5%'],
     ])
     assert.equal(await page.locator('.row-award').count(), 0)
-    const beats = await page.evaluate(() => window.beats)
-    assert.equal(beats.length, 8)
+    await multiplierAward.filter({ hasText: /^↑ ×9$/ }).waitFor()
+    await checkMultiplierPosition(2, 4)
+    if (standalone) await page.screenshot({ path: 'checks/multiplier.png' })
+    assert.equal(await multiplier.textContent(), '×9')
+    // The hard-drop sound precedes the eight sounds from the row sweep.
+    const sounds = await page.evaluate(() => window.beats)
+    assert.equal(sounds.length, 9)
+    const beats = sounds.slice(1)
     assert.ok(beats.every((b) => b.rate === 1))
     const elapsed = beats[7].time - beats[0].time
     console.log(
@@ -206,7 +265,10 @@ try {
     )
     assert.ok(elapsed >= 600 && elapsed < 1000)
     await page.keyboard.press('ArrowRight')
-    await page.keyboard.press('ArrowUp')
+    await multiplierAward.waitFor({ state: 'detached' })
+    assert.equal(await multiplier.textContent(), '×9')
+    assert.equal(await page.locator('.best b').textContent(), '001800')
+    await dropAndSettle()
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowUp')
     await page.getByText('Game over').waitFor()
@@ -214,6 +276,8 @@ try {
     await checkPreviews()
     await click('Play again')
     await page.locator('.current-player').getByText('Sam').waitFor()
+    assert.equal(await multiplier.textContent(), '×1')
+    assert.equal(await multiplierAward.count(), 0)
     await page.keyboard.press('p')
     await click('Settings')
     await click('Change username')
@@ -225,11 +289,11 @@ try {
     await page.locator('.current-player').getByText('Ada').waitFor()
     for (let i = 0; i < 2; i++) {
       await page.keyboard.press('ArrowRight')
-      await page.keyboard.press('ArrowUp')
+      await dropAndSettle()
     }
     await page.getByText('Game over').waitFor()
     await page.reload()
-    await click('High scores')
+    await click('Best score for this setup: 1800')
     await page.getByText(/Best lines · 2.*Games completed · 1/).waitFor()
     assert.deepEqual(await page.locator('.ranking bdi').allTextContents(), [
       'Sam',
@@ -257,6 +321,7 @@ try {
     await page.setViewportSize({ width: 844, height: 390 })
     await snap('landscape')
     await checkPreviews()
+    assert.ok(await multiplier.isVisible())
     await page.keyboard.press('p')
     await click('Customize')
     await click('Continue')
@@ -273,6 +338,58 @@ try {
     await page.keyboard.press('p')
     await snap('narrow')
     await click('Resume')
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'gs3-config',
+        JSON.stringify({ cols: 4, rows: 8, pool: ['I'], gravity: 'Fall' }),
+      ),
+    )
+    await page.reload()
+    await click('Start game')
+    for (let column = 0; column < 4; column++) {
+      await page.keyboard.press('d')
+      await page.keyboard.press('Shift+ArrowLeft')
+      for (let step = 0; step < column; step++) {
+        await page.keyboard.press('ArrowRight')
+      }
+      await dropAndSettle()
+    }
+    await multiplierAward.filter({ hasText: /^↑ ×30$/ }).waitFor()
+    await checkMultiplierPosition(4, 8)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.keyboard.press('ArrowUp')
+    await multiplierAward.filter({ hasText: /^↓ ×20$/ }).waitFor()
+    await checkMultiplierPosition(7, 8)
+    assert.equal(await multiplier.textContent(), '×20')
+    assert.equal(
+      await multiplierAward.evaluate((el) => getComputedStyle(el).animationName),
+      'none',
+    )
+    await multiplierAward.waitFor({ state: 'detached' })
+    assert.equal(await multiplier.textContent(), '×20')
+    // Rising T pieces form a double on the circular grid in five drops.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'gs3-config',
+        JSON.stringify({
+          cols: 7,
+          rows: 7,
+          circular: true,
+          pool: ['T'],
+          gravity: 'Rise',
+        }),
+      ),
+    )
+    await page.reload()
+    await click('Start game')
+    for (let i = 0; i < 5; i++) {
+      if (i >= 3) await page.keyboard.press('s')
+      await page.keyboard.press('Shift+ArrowLeft')
+      await dropAndSettle()
+    }
+    await multiplierAward.filter({ hasText: /^↑ ×5$/ }).waitFor()
+    await checkMultiplierPosition(5, 7, 5 / 7)
+    assert.equal(await multiplier.textContent(), '×5')
     console.log(
       standalone
         ? 'Offline file with WebGL'

@@ -20,6 +20,59 @@ function solid() {
     }
   return points
 }
+export async function testDropTiming(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    offline: true,
+    reducedMotion: 'reduce',
+  })
+  try {
+    page.setDefaultTimeout(5000)
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'gs3-config',
+        JSON.stringify({ cols: 10, rows: 18, pool: ['T'], gravity: 'Fall' }),
+      )
+      localStorage.setItem('gs3-username', JSON.stringify('Timing test'))
+    })
+    await page.clock.install()
+    await page.goto(new URL('../Grid Stacker.html', import.meta.url).href)
+    const start = page.getByRole('button', { name: 'Start game', exact: true })
+    await start.waitFor()
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+    await start.tap({ force: true })
+    await page.getByText('Timing test', { exact: true }).first().waitFor()
+    const key = (a) => page.locator('.touch-pad [data-action="' + a + '"]')
+    await page.clock.runFor(300)
+    await page.keyboard.press('ArrowUp')
+    const landed = await page.evaluate(solid)
+    assert.equal(landed.length, 4)
+    assert.equal(Math.max(...landed.map(([, y]) => y)), 17)
+    await page.clock.runFor(200)
+    await key('right').tap({ force: true })
+    await key('cw').tap({ force: true })
+    await key('drop').tap({ force: true })
+    const adjusted = await page.evaluate(solid)
+    assert.equal(adjusted.length, 4)
+    assert.equal(new Set(adjusted.map(([x]) => x)).size, 2)
+    assert.ok(
+      Math.min(...adjusted.map(([x]) => x)) > Math.min(...landed.map(([x]) => x)),
+    )
+    await page.clock.runFor(499)
+    assert.deepEqual(await page.evaluate(solid), adjusted)
+    await page.clock.runFor(1)
+    const spawned = await page.evaluate(solid)
+    assert.equal(spawned.length, 4)
+    assert.ok(spawned.every(([, y]) => y < 3))
+    console.log(
+      'Hard drop preserves the gravity deadline and accepts keyboard and touch inputs',
+    )
+  } finally {
+    await page.close()
+  }
+}
 export async function testTouch(browser) {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -91,6 +144,60 @@ export async function testTouch(browser) {
   ]) {
     await page.setViewportSize({ width, height })
     await page.waitForTimeout(220)
+    const panel = page.locator('.stats')
+    const stats = await panel.boundingBox()
+    const multiplier = await page.locator('.multiplier').boundingBox()
+    assert.ok(
+      multiplier &&
+        multiplier.x >= stats.x &&
+        multiplier.y >= stats.y &&
+        multiplier.x + multiplier.width <= stats.x + stats.width &&
+        multiplier.y + multiplier.height <= stats.y + stats.height,
+      `Multiplier fits the stats panel at ${width}×${height}`,
+    )
+    const best = page.locator('.best')
+    assert.ok(await best.isVisible())
+    assert.ok(
+      await best.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const panel = el.closest('.stats').getBoundingClientRect()
+        return box.right <= panel.right && box.bottom <= panel.bottom
+      }),
+      `Best score fits the stats panel at ${width}×${height}`,
+    )
+    if (width === 320) {
+      const bestScore = best.locator('b')
+      const originalScore = await bestScore.textContent()
+      await bestScore.evaluate((el) => {
+        el.textContent = '1234567890123456789'
+      })
+      assert.ok(await panel.evaluate((el) => el.scrollWidth > el.clientWidth))
+      const x = Math.round(stats.x + stats.width * 0.75)
+      const y = Math.round(stats.y + stats.height / 2)
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
+      })
+      for (const distance of [15, 35, 60, 90]) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x - distance, y }],
+        })
+      }
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      })
+      await page.waitForFunction(
+        () => document.querySelector('.stats').scrollLeft > 0,
+      )
+      await bestScore.evaluate((el, value) => {
+        el.textContent = value
+      }, originalScore)
+      await panel.evaluate((el) => {
+        el.scrollLeft = 0
+      })
+    }
     await page.screenshot({ path: 'checks/touch-' + width + '.png' })
     const controls = await page
       .locator('.touch-pad button')

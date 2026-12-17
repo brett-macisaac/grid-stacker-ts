@@ -132,6 +132,7 @@ export class Game {
   private steps: { x: number; y: number; to: number | null }[] = []
   private pending?: ReturnType<Game['planScore']>
   rowAward?: { row: number; points: number }
+  lastClearedRow?: number
   get clearing() {
     return this.pending !== undefined
   }
@@ -284,8 +285,11 @@ export class Game {
     } else if (action === 'swap') {
       if (!this.held) return false
       ;[this.held, this.queue[0]] = [this.queue[0], this.held]
-    } else if (action === 'tick' || action === 'drop') {
-      if (action === 'drop') this.y = this.landing()
+    } else if (action === 'drop') {
+      const y = this.landing()
+      if (y === this.y) return false
+      this.y = y
+    } else if (action === 'tick') {
       if (!this.fits(this.piece, this.x, this.y + this.dir)) this.lock()
       else this.y += this.dir
     } else {
@@ -332,6 +336,7 @@ export class Game {
   lock() {
     this.lastLockY = this.y
     this.locks++
+    this.lastClearedRow = undefined
     for (const [i, j] of cells(this.piece))
       this.board[this.y + j][this.x + i] = this.piece.kind
     // Sweep away from the floor, interleaving removals with the tiles
@@ -370,6 +375,7 @@ export class Game {
         this.board[to][x] = this.board[y][x]
       } else if (this.rowAward?.row !== y) {
         this.rowAward = { row: y, points: plan.shares.shift()! }
+        this.lastClearedRow = y
       }
       this.board[y][x] = null
       return

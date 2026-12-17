@@ -53,7 +53,6 @@
     --side-pad: max(6px, env(safe-area-inset-left), env(safe-area-inset-right));
     height: 100dvh;
     overflow: hidden;
-    touch-action: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
@@ -148,24 +147,27 @@
   .playing .empty svg {
     width: 16px;
   }
-  .playing .statsrow,
-  .playing .bonus {
+  .playing .stats {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .playing .lines {
     padding: 0;
     margin: 0;
     border: 0;
   }
-  .playing .statsrow > div,
-  .playing .statsrow > div + div {
-    border: 0;
-    padding: 0;
-    width: auto;
-  }
-  .playing .statsrow b {
+  .playing .lines b {
     margin: 0;
     font-size: 20px;
   }
   .playing .best {
-    display: block;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    justify-content: start;
+    column-gap: 4px;
+    row-gap: 0;
     width: auto;
     font-size: 11px;
     text-align: left;
@@ -173,16 +175,20 @@
   .playing .best svg {
     width: 12px;
     height: 12px;
-    margin-right: 4px;
-    vertical-align: middle;
+    margin: 0;
+  }
+  .playing .best bdi {
+    max-width: min(11vw, 72px);
   }
   .playing .best b {
-    display: block;
-    font-size: 14px;
-  }
-  .playing strong {
+    grid-column: 1 / -1;
     margin: 0;
-    font-size: clamp(19px, 5.8vw, 30px);
+    font-size: 13px;
+  }
+  .playing .score strong,
+  .playing .multiplier b {
+    margin: 0;
+    font-size: clamp(15px, 4.8vw, 30px);
   }
   @media (orientation: portrait) {
     .playing main {
@@ -213,14 +219,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 2vw;
+      padding: 4px 6px;
       gap: 4px;
     }
-    .playing .statsrow {
-      gap: 2vw;
+    .playing .stats > * {
+      flex: none;
     }
-    .playing .bonus {
-      display: none;
+    .playing .score-group {
+      flex-wrap: nowrap;
+      column-gap: 6px;
+    }
+    .playing .current-player {
+      max-width: min(20vw, 120px);
     }
     .playing .touch-pause {
       grid-area: 1/2;
@@ -271,21 +281,25 @@
       justify-content: space-evenly;
       padding: 4px 8px;
     }
-    .playing .statsrow {
-      gap: 4px;
+    .playing .stats > * {
+      flex-shrink: 0;
     }
-    .playing .statsrow b {
+    .playing .lines b {
       font-size: 18px;
     }
-    .playing strong {
+    .playing .score strong {
       font-size: min(3.2vw, 34px);
     }
-    .playing .bonus {
-      display: block;
-      font-size: 12px;
+    .playing .score-group {
+      flex-direction: column;
+      align-items: flex-start;
+      align-self: stretch;
     }
-    .playing .bonus b {
-      display: block;
+    .playing .score {
+      max-width: 100%;
+    }
+    .playing .best bdi {
+      max-width: 100%;
     }
     .playing .touch-pause {
       grid-area: 2/1;
