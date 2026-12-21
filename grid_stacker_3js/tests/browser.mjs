@@ -98,17 +98,33 @@ try {
         top = box.y
       }
     }
+    const checkEmptyBoard = async () => {
+      await button('Start game').waitFor()
+      const empty = await page.locator('.board canvas').evaluateAll(
+        (canvases) =>
+          canvases.length === 2 &&
+          canvases.every((canvas) => {
+            const ctx = canvas.getContext('2d')
+            if (!ctx) return true
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+            return !pixels.some((value, i) => i % 4 === 3 && value !== 0)
+          }),
+      )
+      assert.ok(empty, 'The ready board should contain no pieces or outlines')
+    }
     await button('Start game').waitFor()
     if (!standalone) {
       await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
       await context.setOffline(true)
       await page.reload()
     }
+    await checkEmptyBoard()
     await snap(standalone ? 'desktop' : 'fallback')
     await page.keyboard.press('Enter')
     await page.getByLabel('Username', { exact: true }).fill('   ')
     assert.ok(await button('Play').isDisabled())
     await click('Close')
+    await checkEmptyBoard()
     await click('Start game')
     await page.getByLabel('Username', { exact: true }).fill('  Ada  ')
     await page.keyboard.press('Enter')
@@ -162,6 +178,7 @@ try {
     assert.ok(await button('Increase diameter').isDisabled())
     await click('Apply changes')
     await page.locator('footer').getByText(/Circle .*12/).waitFor()
+    await checkEmptyBoard()
     await click('Start game')
     await page.keyboard.press('ArrowUp')
     await snap('circle')

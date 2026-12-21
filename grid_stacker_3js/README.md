@@ -2,7 +2,7 @@
 
 Open **Grid Stacker.html** directly in a modern browser to play offline. All graphics, fonts and audio are embedded. Nothing needs to be installed to run this file.
 
-The board on the opening screen is a preview. Start game clears it and draws a random piece. Customize offers rectangular grids (4-10 columns by 4-22 rows) and circular grids (7-12 blocks in diameter). A cell belongs to the circle if its centre lies inside it. Fill the playable width of a row to clear it. Only columns crossing that row shift toward the floor. Both shapes support any nonempty subset of the seven pieces. Alternate gravity changes direction each time the board is completely cleared.
+The board on the opening screen is empty. Start game draws a random piece. Customize offers rectangular grids (4-10 columns by 4-22 rows) and circular grids (7-12 blocks in diameter). A cell belongs to the circle if its centre lies inside it. Fill the playable width of a row to clear it. Only columns crossing that row shift toward the floor. Both shapes support any nonempty subset of the seven pieces. Alternate gravity changes direction each time the board is completely cleared.
 
 The bottom piece in **Next**, just above **Hold**, spawns next. Its border matches the coloured outline on the board. The game scans left to right within each of the three entry rows, starting at the top for falling pieces or the bottom for rising pieces. It tests the piece’s rotation pivot in each position. The outline updates as you move, rotate, swap or clear space. If no position fits, the outline disappears. A blocked spawn ends the game.
 

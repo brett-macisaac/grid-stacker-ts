@@ -114,7 +114,7 @@ export function renderer(canvas: HTMLCanvasElement, fx: HTMLCanvasElement) {
     dx = 0,
     dy = 0
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  function draw(g: Game) {
+  function draw(g: Game, showPieces: boolean) {
     cancelAnimationFrame(frame)
     const time = performance.now()
     if (last !== g) {
@@ -150,7 +150,8 @@ export function renderer(canvas: HTMLCanvasElement, fx: HTMLCanvasElement) {
       angle = ((turns === 3 ? -1 : turns) * Math.PI) / 2
     } else if (prevLocks !== g.locks || previous?.piece.kind !== g.piece.kind)
       movement = -1000
-    previous = g.clearing ? undefined : { piece: g.piece, x: g.x, y: g.y }
+    previous =
+      !showPieces || g.clearing ? undefined : { piece: g.piece, x: g.x, y: g.y }
     if (prevLocks !== g.locks) {
       prevLocks = g.locks
       impact = g.clearing ? -1000 : time
@@ -178,14 +179,15 @@ export function renderer(canvas: HTMLCanvasElement, fx: HTMLCanvasElement) {
     camera.bottom = -height
     camera.updateProjectionMatrix()
     const cubes: Cube[] = []
-    g.board.forEach((row, y) =>
-      row.forEach((k, x) => {
-        if (k) cubes.push({ k, x, y })
-      }),
-    )
+    if (showPieces)
+      g.board.forEach((row, y) =>
+        row.forEach((k, x) => {
+          if (k) cubes.push({ k, x, y })
+        }),
+      )
     const active = cells(g.piece),
       k = g.piece.kind
-    const outline = g.nextOutline
+    const outline = showPieces ? g.nextOutline : []
     let redrawStack = true
     function render() {
       const now = performance.now()
@@ -224,7 +226,7 @@ export function renderer(canvas: HTMLCanvasElement, fx: HTMLCanvasElement) {
         c.strokeStyle = nextColor + 'db'
         c.stroke()
       }
-      if (!g.over && !g.clearing) {
+      if (showPieces && !g.over && !g.clearing) {
         c.save()
         c.translate(g.x + pw / 2 + dx * moving, g.y + ph / 2 + dy * moving)
         c.rotate(-angle * moving)

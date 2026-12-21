@@ -150,11 +150,13 @@ type MultiplierAward = {
 const multiplierAwardDuration = 600
 function Board({
   game,
+  ready,
   children,
   act,
   multiplierAward,
 }: {
   game: Game
+  ready: boolean
   children: ReactNode
   act: (a: Action) => void
   multiplierAward?: MultiplierAward
@@ -167,11 +169,11 @@ function Board({
     return () => r.dispose()
   }, [])
   useLayoutEffect(() => {
-    const obs = new ResizeObserver(() => view.current!.draw(game))
+    const obs = new ResizeObserver(() => view.current!.draw(game, !ready))
     obs.observe(canvas.current!)
     return () => obs.disconnect()
-  }, [game])
-  useLayoutEffect(() => view.current!.draw(game))
+  }, [game, ready])
+  useLayoutEffect(() => view.current!.draw(game, !ready))
   const touch = useRef([0, 0])
   const multiplierText = multiplierAward
     ? `${multiplierAward.increased ? '↑' : '↓'} ×${multiplierAward.value}`
@@ -807,6 +809,7 @@ function App() {
         <div className="stage">
           <Board
             game={game}
+            ready={ready}
             act={action}
             multiplierAward={
               multiplierAward?.game === game ? multiplierAward : undefined
